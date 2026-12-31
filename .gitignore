@@ -131,3 +131,11 @@ dmypy.json
 phasenettfps/data/
 *.pkl
 *.nc
+
+# Local figure builds and review files
+/fig/paper/
+/.figure-local/
+/Figure-1-check/
+/revision-candidates*/
+.DS_Store
+gmt.history
