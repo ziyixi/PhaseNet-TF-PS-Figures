@@ -19,6 +19,41 @@ from phasenettfps import resource, save_path
 REGION = [-184, -172, -26, -14]
 
 
+def load_iteration_data(iteration: int) -> pd.DataFrame:
+    """
+    Load data for a specific iteration from the new data structure.
+
+    Parameters:
+    -----------
+    iteration : int
+        Iteration number (1, 2, or 3)
+
+    Returns:
+    --------
+    pd.DataFrame
+        DataFrame with standardized column names (arrival_time_PS, stacode, originid)
+    """
+    df = pd.read_csv(
+        resource(
+            [
+                "mcmc202601",
+                f"TongaML_final_catalog_picks_with_pstime_iter{iteration}.csv",
+            ],
+            normal_path=True,
+        ),
+    )
+    # Rename columns to match the expected format
+    df.rename(
+        columns={
+            "PSTIME": "arrival_time_PS",
+            "STATION": "stacode",
+            "EVENT_ID": "originid",
+        },
+        inplace=True,
+    )
+    return df
+
+
 def main():
     fig = pygmt.Figure()
     pygmt.config(
@@ -31,36 +66,37 @@ def main():
         MAP_FRAME_PEN="1p,black",
     )
     fig.shift_origin(yshift="1.5i")
+
+    # Load reference (manual picks) and all three iterations
     resource_dfs = [
         pd.read_csv(
             resource(
                 ["catalog", "tonga_picks_updated_2023_0426.csv"], normal_path=True
             ),
         ),
-        pd.read_csv(
-            resource(["catalog", "first_round_result.csv"], normal_path=True),
-            index_col=0,
-        ),
+        load_iteration_data(1),
+        load_iteration_data(2),
+        load_iteration_data(3),
     ]
-    resource_dfs[1].rename(
-        columns={
-            "PSTIME": "arrival_time_PS",
-            "STATION": "stacode",
-            "EVENT_ID": "originid",
-        },
-        inplace=True,
-    )
+
     LABELS = [
         "Number of manually picked PS arrivals",
         "Number of PS arrivals predicted by PhaseNet-TF (Iteration #1)",
+        "Number of PS arrivals predicted by PhaseNet-TF (Iteration #2)",
+        "Number of PS arrivals predicted by PhaseNet-TF (Iteration #3)",
     ]
     TEXTS = [
         "Reference",
         "PhaseNet-TF (Iteration #1)",
+        "PhaseNet-TF (Iteration #2)",
+        "PhaseNet-TF (Iteration #3)",
     ]
 
+    # Count PS arrivals for each dataset
+    ps_counts = [df["arrival_time_PS"].notna().sum() for df in resource_dfs]
+
     with fig.subplot(
-        nrows=2,
+        nrows=4,
         ncols=2,
         subsize=("6i", "6i"),
         margins=["0.1i", "0.6i"],
@@ -68,9 +104,9 @@ def main():
         sharex="b",
         sharey="l",
     ):
-        for i in range(2):
-            for j in range(2):
-                with fig.set_panel(panel=(i, j)):
+        for j in range(4):  # 4 datasets: reference + 3 iterations
+            for i in range(2):  # 2 rows per dataset: stations and events
+                with fig.set_panel(panel=(j, i)):
                     fig.basemap(
                         region=REGION,
                         projection="M?",
@@ -86,8 +122,15 @@ def main():
                     plot_arrow(fig)
                     fig.text(
                         position="TL",
-                        text=f"({ascii_lowercase[i*2+j]}) {TEXTS[j]}",
+                        text=f"({ascii_lowercase[j * 2 + i]}) {TEXTS[j]}",
                         font="20p,Helvetica-Bold,black",
+                    )
+                    # Annotate number of PS arrivals in top right corner
+                    fig.text(
+                        position="TR",
+                        text=f"PS arrivals = {ps_counts[j]:,}",
+                        font="16p,Helvetica-Bold,black",
+                        offset="-0.2c/-0.2c",
                     )
 
     save_path(fig, Path(__file__).resolve().stem)
@@ -98,7 +141,7 @@ def plot_earth_relief(fig: pygmt.Figure):
     grd_topo = pygmt.datasets.load_earth_relief(
         resolution="02m", region=REGION, registration="gridline"
     )
-    assert type(grd_topo) == xr.DataArray
+    assert isinstance(grd_topo, xr.DataArray)
     # plot 2000m contour of topography, start from -2000m to -10000m
     fig.grdcontour(
         grd_topo,
@@ -286,7 +329,7 @@ def plot_inset(fig: pygmt.Figure):
     with fig.inset(position="jBL+w7c+o0.2c", margin=0):
         fig.coast(
             region="g",
-            projection=f"W{(REGION[0]+REGION[1])//2}/6c",
+            projection=f"W{(REGION[0] + REGION[1]) // 2}/6c",
             land="gray",
             water="white",
             frame=["wsen", "xafg", "yafg"],
@@ -295,12 +338,13 @@ def plot_inset(fig: pygmt.Figure):
             x=[REGION[0], REGION[1], REGION[1], REGION[0], REGION[0]],
             y=[REGION[2], REGION[2], REGION[3], REGION[3], REGION[2]],
             pen="1p,black",
-            projection=f"W{(REGION[0]+REGION[1])//2}/6c",
+            projection=f"W{(REGION[0] + REGION[1]) // 2}/6c",
         )
 
 
 def plot_events(fig: pygmt.Figure, resource_dfs: pd.DataFrame, j):
     if j == 0:
+        # Reference manual catalog
         df_events = pd.read_csv(
             resource(
                 ["catalog", "tonga_catalog_updated_2023_0426.csv"], normal_path=True
@@ -308,6 +352,7 @@ def plot_events(fig: pygmt.Figure, resource_dfs: pd.DataFrame, j):
             parse_dates=["time"],
         )
     else:
+        # Iterations 1, 2, 3 use the deep learning catalog
         df_events = pd.read_csv(
             resource(
                 ["catalog", "deep_learning_for_deep_earthquakes_catalog.csv"],
