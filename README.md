@@ -19,10 +19,11 @@ poetry run python -m phasenettfps.paper.workflow "$RETAINED" "$REVIEWED"
 ```
 
 Set `RETAINED` and `REVIEWED` to the two counts from the QC3 classification.
-The last command uses the other panels to draw the workflow. Outputs go to
-`fig/paper/` with the same names used in the manuscript. The workflow also
-has editable SVG and diagrams.net versions. Derived data stay in
-`phasenettfps/data/paper/`. Both directories are local.
+The last command uses the other panels to draw the workflow.
+[Figures 1–8](fig/paper/) use the PDF filenames referenced in the manuscript.
+The [editable Figure 6](fig/paper/semi_supervised_picking_workflow.drawio)
+opens in diagrams.net. The SVG export and derived data in
+`phasenettfps/data/paper/` stay local.
 
 ## Inputs
 

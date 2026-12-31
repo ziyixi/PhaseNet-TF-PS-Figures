@@ -132,8 +132,19 @@ phasenettfps/data/
 *.pkl
 *.nc
 
+# Track only the manuscript PDFs and the editable workflow in this output directory.
+/fig/paper/*
+!/fig/paper/tonga_ray_paths_and_array.pdf
+!/fig/paper/manual_reference_predictions.pdf
+!/fig/paper/arrival_delays_by_iteration.pdf
+!/fig/paper/mcmc_trustworthiness_distributions.pdf
+!/fig/paper/foni_beamforming_profiles.pdf
+!/fig/paper/semi_supervised_picking_workflow.pdf
+!/fig/paper/continuous_waveform_predictions.pdf
+!/fig/paper/ps_catalogue_maps.pdf
+!/fig/paper/semi_supervised_picking_workflow.drawio
+
 # Local figure builds and review files
-/fig/paper/
 /.figure-local/
 /Figure-1-check/
 /revision-candidates*/
